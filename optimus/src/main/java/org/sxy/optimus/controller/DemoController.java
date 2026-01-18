@@ -1,5 +1,10 @@
 package org.sxy.optimus.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +19,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/demo")
+@Tag(name = "Demo", description = "Demo/Testing APIs for manual cache preloading - for development and testing purposes")
 public class DemoController {
 
     @Autowired
@@ -23,14 +29,33 @@ public class DemoController {
     private RoomService roomService;
 
     @PostMapping("/preload/quiz/{quizId}/{roomId}")
-    public ResponseEntity<String> preloadTheQuiz(@PathVariable("quizId") UUID quizId,@PathVariable("roomId") UUID roomId){
+    @Operation(
+            summary = "Preload quiz to cache",
+            description = "Manually preloads quiz data (questions, metadata) to Redis cache for testing."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Quiz preloaded to cache successfully"),
+            @ApiResponse(responseCode = "404", description = "Quiz or Room not found")
+    })
+    public ResponseEntity<String> preloadTheQuiz(
+            @Parameter(description = "Quiz ID to preload", required = true) @PathVariable("quizId") UUID quizId,
+            @Parameter(description = "Room ID the quiz belongs to", required = true) @PathVariable("roomId") UUID roomId){
         quizCacheLoaderService.preloadQuizToRedis(quizId,roomId);
         return ResponseEntity.ok().body("Quiz is uploaded to redis");
 
     }
 
     @PostMapping("/preload/users/{roomId}")
-    public ResponseEntity<String> preloadTheRoomUsers(@PathVariable("roomId") UUID roomId){
+    @Operation(
+            summary = "Preload room users to cache",
+            description = "Manually preloads room user details to Redis cache with 30-minute TTL for testing."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Room users preloaded to cache successfully"),
+            @ApiResponse(responseCode = "404", description = "Room not found")
+    })
+    public ResponseEntity<String> preloadTheRoomUsers(
+            @Parameter(description = "Room ID to preload users for", required = true) @PathVariable("roomId") UUID roomId){
         roomService.cacheRoomUsersDetailToRedis(roomId, Duration.ofMinutes(30));
         return ResponseEntity.ok().body("Room users are uploaded to redis");
 
